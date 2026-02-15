@@ -1,0 +1,43 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      REDIS_URL: redis://redis:6379/0
+      DB_PATH: /data/db/app.sqlite
+      UPLOAD_DIR: /data/uploads
+      DETECTOR: mock
+      USE_SAM2: "false"
+    volumes:
+      - app_uploads:/data/uploads
+      - app_db:/data/db
+      - /models:/models:ro
+    depends_on:
+      - redis
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    command: ["python", "-m", "backend.worker.runner"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DB_PATH: /data/db/app.sqlite
+      UPLOAD_DIR: /data/uploads
+      DETECTOR: mock
+      USE_SAM2: "false"
+    volumes:
+      - app_uploads:/data/uploads
+      - app_db:/data/db
+      - /models:/models:ro
+    depends_on:
+      - redis
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  app_uploads:
+  app_db:
